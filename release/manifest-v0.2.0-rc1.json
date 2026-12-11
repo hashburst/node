@@ -1,0 +1,51 @@
+{
+  "schema": "hashburst-release-manifest-v1",
+  "release": "v0.2.0-rc1",
+  "channel": "release-candidate",
+  "base_commit": "7ad3d89c6b3d4777b52e3b43faacc002fb169876",
+  "previous_release_line": "v0.1.0-rc2",
+  "mainnet": false,
+  "production_deployment": false,
+  "real_apply_authorized": false,
+  "scope": "authenticated-permanent-apply-capability-one-worker",
+  "protocol": "HashBurst Node API and Protocol Contract v1.0.0",
+  "features": {
+    "signed_controlled_exploration": true,
+    "persistent_anti_replay_required": true,
+    "watchdog_required": true,
+    "rollback_required": true,
+    "baseline_restore_required": true,
+    "permanent_apply": true,
+    "permanent_apply_capability_only": true,
+    "signed_target_bound_expiring_intent": true,
+    "proposal_binding_required": true,
+    "persistent_anti_replay_before_side_effect": true,
+    "pre_state_capture_required": true,
+    "post_apply_verification_required": true,
+    "rollback_verification_required": true,
+    "signed_receipt_required": true
+  },
+  "schemas": [
+    "hb-mining-exploration-proposal-v1",
+    "hb-mining-exploration-intent-v1",
+    "hb-mining-exploration-receipt-v1",
+    "hb-rainbowminer-binding-v1",
+    "hb-mining-apply-intent-v1"
+  ],
+  "security_invariants": {
+    "arbitrary_shell": false,
+    "controller_supplied_executable_paths": false,
+    "controller_supplied_arbitrary_urls": false,
+    "node_private_key_remains_local": true,
+    "controller_private_key_remains_local": true,
+    "explicit_production_apply_only": true,
+    "one_worker_canary_required_before_production": true
+  },
+  "promotion_gates": {
+    "r6d_local_candidate": true,
+    "r6e_ci_and_deterministic_candidate_required": true,
+    "r6f_signed_release_required": true,
+    "r6g_controlled_canary_required": true,
+    "r6h_production_acceptance_required": true
+  }
+}
