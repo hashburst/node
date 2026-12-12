@@ -61,9 +61,18 @@ def status(root:Path):
 
 def telemetry_snapshot(root:Path):
     root,b=baseline(root); dbp=root/'history.sqlite'
-    uri=dbp.as_uri()+'?mode=ro&immutable=1'
+    # Live WAL readers must use SQLite locking, not immutable mode.
+    wal=Path(str(dbp)+'-wal'); shm=Path(str(dbp)+'-shm')
+    with dbp.open('rb') as header:
+        magic=header.read(20)
+    live=magic[18:20]==b'\x02\x02' or wal.exists() or shm.exists()
+    if live and not (wal.is_file() and shm.is_file()):
+        raise MiningError('history_wal_sidecars_required')
+    uri=dbp.as_uri()+('?mode=ro' if live else '?mode=ro&immutable=1')
+    if live: b.pop('history.sqlite')
     with closing(sqlite3.connect(uri,uri=True,timeout=5)) as db:
         db.execute('PRAGMA query_only=ON'); db.execute('PRAGMA trusted_schema=OFF')
+        db.execute('BEGIN')
         if db.execute('PRAGMA quick_check').fetchall()!=[('ok',)]: raise MiningError('history_integrity_failed')
         total,workers,oldest,newest=db.execute('SELECT count(*),count(DISTINCT worker),min(sampled),max(sampled) FROM samples').fetchone()
         collections,last=db.execute('SELECT count(*),max(collected) FROM collections').fetchone()
@@ -82,7 +91,7 @@ def telemetry_snapshot(root:Path):
             accepted += v.get('accepted',0) if isinstance(v.get('accepted',0),(int,float)) else 0
             rejected += v.get('rejected_or_stale',0) if isinstance(v.get('rejected_or_stale',0),(int,float)) else 0
     unchanged(root,b)
-    return {'schema':'hb-node-mining-telemetry-snapshot-v1','source':'accelerator-history-0.1.2','read_only':True,'network_calls':0,'samples_total':total,'workers_total':workers,'oldest_sample_at':oldest,'newest_sample_at':newest,'collections_total':collections,'last_collection_at':last,'last_collection_counts':last_counts,'latest_workers_observed':len(rows),'temperature_c_max':max(temps) if temps else None,'power_w_total_latest':sum(watts) if watts else None,'estimated_btc_day_total_latest':sum(btc) if btc else None,'accepted_total_latest':accepted,'rejected_or_stale_total_latest':rejected}
+    return {'schema':'hb-node-mining-telemetry-snapshot-v1','source':'accelerator-history-0.1.2','history_read_mode':'wal-snapshot' if live else 'immutable','read_only':True,'network_calls':0,'samples_total':total,'workers_total':workers,'oldest_sample_at':oldest,'newest_sample_at':newest,'collections_total':collections,'last_collection_at':last,'last_collection_counts':last_counts,'latest_workers_observed':len(rows),'temperature_c_max':max(temps) if temps else None,'power_w_total_latest':sum(watts) if watts else None,'estimated_btc_day_total_latest':sum(btc) if btc else None,'accepted_total_latest':accepted,'rejected_or_stale_total_latest':rejected}
 
 def shadow(root:Path,runtime_dir:Path):
     root,b=baseline(root); version=accelerator_version(root); args=market_args(root,b,version); runtime_dir.mkdir(parents=True,exist_ok=True)
