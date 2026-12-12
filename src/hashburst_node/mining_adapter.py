@@ -5,6 +5,7 @@ from pathlib import Path
 
 class MiningError(RuntimeError): pass
 CRITICAL=("accelerator.py","policy.json","history.sqlite")
+SUPPORTED_VERSIONS=("0.1.2","0.1.4")
 
 def sha(path:Path):
     h=hashlib.sha256()
@@ -22,6 +23,20 @@ def baseline(root:Path):
         files[name]=sha(p)
     return root,files
 
+def market_args(root:Path,before:dict,version:str):
+    if version=="0.1.2": return []
+    p=root/"market.json"
+    if not p.is_file() or p.is_symlink(): raise MiningError("market_observation_missing")
+    before["market.json"]=sha(p)
+    return ["--market",str(p)]
+
+def accelerator_version(root:Path):
+    out=run_json(root,["doctor"])
+    version=out.get("version")
+    if version not in SUPPORTED_VERSIONS or out.get("accelerator_mode")!="shadow" or out.get("apply_supported") is not False:
+        raise MiningError("accelerator_safety_contract_mismatch")
+    return version
+
 def unchanged(root:Path,before:dict):
     after={n:sha(root/n) for n in before}
     if after!=before: raise MiningError('accelerator_baseline_modified')
@@ -36,16 +51,16 @@ def run_json(root:Path,args:list[str]):
 
 def capabilities(root:Path):
     root,b=baseline(root); out=run_json(root,['doctor']); unchanged(root,b)
-    if out.get('version')!='0.1.2' or out.get('accelerator_mode')!='shadow' or out.get('apply_supported') is not False: raise MiningError('accelerator_safety_contract_mismatch')
-    return {'schema':'hb-node-mining-capabilities-v1','accelerator_version':'0.1.2','mode':'shadow','read_only_bridge':True,'apply_supported':False,'doctor':out}
+    if out.get('version') not in SUPPORTED_VERSIONS or out.get('accelerator_mode')!='shadow' or out.get('apply_supported') is not False: raise MiningError('accelerator_safety_contract_mismatch')
+    return {'schema':'hb-node-mining-capabilities-v1','accelerator_version':out['version'],'mode':'shadow','read_only_bridge':True,'apply_supported':False,'doctor':out}
 
 def status(root:Path):
-    root,b=baseline(root); out=run_json(root,['status','--db',str(root/'history.sqlite'),'--policy',str(root/'policy.json')]); unchanged(root,b)
+    root,b=baseline(root); version=accelerator_version(root); args=market_args(root,b,version); out=run_json(root,['status','--db',str(root/'history.sqlite'),'--policy',str(root/'policy.json')]+args); unchanged(root,b)
     if out.get('version')!='0.1.2' or out.get('read_only') is not True or out.get('mode')!='shadow' or out.get('apply_supported') is not False: raise MiningError('accelerator_safety_contract_mismatch')
     return out
 
 def telemetry_snapshot(root:Path):
-    root,b=baseline(root); dbp=root/'history.sqlite'
+    root,b=baseline(root); version=accelerator_version(root); dbp=root/'history.sqlite'
     uri=dbp.as_uri()+'?mode=ro&immutable=1'
     with closing(sqlite3.connect(uri,uri=True,timeout=5)) as db:
         db.execute('PRAGMA query_only=ON'); db.execute('PRAGMA trusted_schema=OFF')
@@ -67,13 +82,13 @@ def telemetry_snapshot(root:Path):
             accepted += v.get('accepted',0) if isinstance(v.get('accepted',0),(int,float)) else 0
             rejected += v.get('rejected_or_stale',0) if isinstance(v.get('rejected_or_stale',0),(int,float)) else 0
     unchanged(root,b)
-    return {'schema':'hb-node-mining-telemetry-snapshot-v1','source':'accelerator-history-0.1.2','read_only':True,'network_calls':0,'samples_total':total,'workers_total':workers,'oldest_sample_at':oldest,'newest_sample_at':newest,'collections_total':collections,'last_collection_at':last,'last_collection_counts':last_counts,'latest_workers_observed':len(rows),'temperature_c_max':max(temps) if temps else None,'power_w_total_latest':sum(watts) if watts else None,'estimated_btc_day_total_latest':sum(btc) if btc else None,'accepted_total_latest':accepted,'rejected_or_stale_total_latest':rejected}
+    return {'schema':'hb-node-mining-telemetry-snapshot-v1','source':'accelerator-history-'+version,'read_only':True,'network_calls':0,'samples_total':total,'workers_total':workers,'oldest_sample_at':oldest,'newest_sample_at':newest,'collections_total':collections,'last_collection_at':last,'last_collection_counts':last_counts,'latest_workers_observed':len(rows),'temperature_c_max':max(temps) if temps else None,'power_w_total_latest':sum(watts) if watts else None,'estimated_btc_day_total_latest':sum(btc) if btc else None,'accepted_total_latest':accepted,'rejected_or_stale_total_latest':rejected}
 
 def shadow(root:Path,runtime_dir:Path):
-    root,b=baseline(root); runtime_dir.mkdir(parents=True,exist_ok=True)
+    root,b=baseline(root); version=accelerator_version(root); args=market_args(root,b,version); runtime_dir.mkdir(parents=True,exist_ok=True)
     fd,tmp=tempfile.mkstemp(prefix='shadow-',suffix='.json',dir=str(runtime_dir)); os.close(fd); os.unlink(tmp)
     outp=Path(tmp)
-    cmd=[sys.executable,'-B',str(root/'accelerator.py'),'recommend','--db',str(root/'history.sqlite'),'--policy',str(root/'policy.json'),'--out',str(outp)]
+    cmd=[sys.executable,'-B',str(root/'accelerator.py'),'recommend','--db',str(root/'history.sqlite'),'--policy',str(root/'policy.json'),'--out',str(outp)]+args
     cp=subprocess.run(cmd,cwd=str(root),capture_output=True,text=True,timeout=60,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'})
     if cp.returncode or not outp.is_file(): raise MiningError('accelerator_shadow_failed')
     out=json.loads(outp.read_text(encoding='utf-8')); digest=sha(outp); unchanged(root,b)
