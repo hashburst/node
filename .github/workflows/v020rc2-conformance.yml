@@ -21,9 +21,12 @@ jobs:
         run: |
           set -euo pipefail
           RC2_SHA="$(git rev-parse HEAD)"
-          RC1_SHA="$(git rev-list -n1 v0.2.0-rc1)"
+          test "$RC2_SHA" = "${{ github.sha }}"
+          git fetch --no-tags --depth=1 origin 9c70d7261403eb9e7144de9611911db37a685ea6
+          RC1_SHA="$(git rev-parse FETCH_HEAD)"
           test "$RC1_SHA" = "9c70d7261403eb9e7144de9611911db37a685ea6"
           git checkout --detach "$RC1_SHA"
+          test "$(git rev-parse HEAD)" = "$RC1_SHA"
           python tools/v020rc1_gate.py
           test -z "$(git status --porcelain)"
           git checkout --detach "$RC2_SHA"
