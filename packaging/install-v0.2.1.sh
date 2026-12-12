@@ -21,18 +21,26 @@ import json
 with open("release/production-policy-v0.2.1.json", "r", encoding="utf-8") as f:
     d = json.load(f)
 
-assert d["release_status"] == "accepted"
-assert d["schema"] == "hashburst-node-production-policy-v1"
-assert d["release"] == "v0.2.1"
-assert d["r6h_decision"] == "PROMOTE"
-assert d["capability_validated"] is True
-assert d["production_apply_eligible"] is False
+if not (d["release_status"] == "accepted"):
+    raise SystemExit("policy rejected: release_status")
+if not (d["schema"] == "hashburst-node-production-policy-v1"):
+    raise SystemExit("policy rejected: schema")
+if not (d["release"] == "v0.2.1"):
+    raise SystemExit("policy rejected: release")
+if not (d["r6h_decision"] == "PROMOTE"):
+    raise SystemExit("policy rejected: r6h_decision")
+if not (d["capability_validated"] is True):
+    raise SystemExit("policy rejected: capability_validated")
+if not (d["production_apply_eligible"] is False):
+    raise SystemExit("policy rejected: production_apply_eligible")
 
 # Final package installation must never imply unattended permanent APPLY.
-assert d["automatic_production_apply"] is False
+if not (d["automatic_production_apply"] is False):
+    raise SystemExit("policy rejected: automatic_production_apply")
 
 # Distribution remains fail-closed until clean-install acceptance.
-assert d["public_distribution_authorized"] is True
+if not (d["public_distribution_authorized"] is True):
+    raise SystemExit("policy rejected: public_distribution_authorized")
 PY
 
 mkdir -p \
