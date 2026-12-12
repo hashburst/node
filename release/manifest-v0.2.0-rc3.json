@@ -1,0 +1,29 @@
+{
+  "schema": "hashburst-release-manifest-v1",
+  "release": "v0.2.0-rc3",
+  "channel": "release-candidate",
+  "base_tag": "v0.2.0-rc2",
+  "base_commit": "a8f2c46b59e133f1d3120a520d962df1754014ff",
+  "mainnet": false,
+  "production_apply": false,
+  "real_apply_authorized": false,
+  "canary_executed": false,
+  "capabilities": {
+    "permanent_apply_contract": true,
+    "cpuminer_systemd_adapter": true,
+    "typed_cpuminer_service_orchestration": true,
+    "fixed_cpuminer_systemd_controller": true,
+    "rainbowminer_provider": true,
+    "bounded_multiline_bash_launcher_editor": true,
+    "byte_exact_launcher_rollback": true
+  },
+  "security": {
+    "arbitrary_shell": false,
+    "controller_supplied_executable_paths": false,
+    "controller_supplied_service_names": false,
+    "controller_supplied_urls": false,
+    "public_prestate_contains_sensitive_launcher_bytes": false,
+    "cross_instance_prestate_replay": false,
+    "historical_rc2_boundary_preserved": true
+  }
+}

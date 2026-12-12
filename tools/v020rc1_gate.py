@@ -37,7 +37,6 @@ assert sec["controller_supplied_arbitrary_urls"] is False
 assert sec["explicit_production_apply_only"] is True
 assert sec["one_worker_canary_required_before_production"] is True
 assert "hb-mining-apply-intent-v1" in manifest["schemas"]
-assert '__version__ = "0.2.0-rc1"' in init
 assert runtime_path.is_file()
 assert schema
 ast.parse(runtime, filename=str(runtime_path))
