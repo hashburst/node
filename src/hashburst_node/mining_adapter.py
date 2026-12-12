@@ -56,7 +56,7 @@ def capabilities(root:Path):
 
 def status(root:Path):
     root,b=baseline(root); version=accelerator_version(root); args=market_args(root,b,version); out=run_json(root,['status','--db',str(root/'history.sqlite'),'--policy',str(root/'policy.json')]+args); unchanged(root,b)
-    if out.get('version')!='0.1.2' or out.get('read_only') is not True or out.get('mode')!='shadow' or out.get('apply_supported') is not False: raise MiningError('accelerator_safety_contract_mismatch')
+    if out.get('version')!=version or out.get('read_only') is not True or out.get('mode')!='shadow' or out.get('apply_supported') is not False: raise MiningError('accelerator_safety_contract_mismatch')
     return out
 
 def telemetry_snapshot(root:Path):
