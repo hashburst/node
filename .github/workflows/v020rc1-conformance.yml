@@ -1,0 +1,36 @@
+name: v020rc1-conformance
+on:
+  push:
+    branches: [ai1/r6d-node-v0.2.0-rc1]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: ${{ github.workspace }}/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Test dependencies
+        run: python -m pip install pytest cryptography
+      - name: Historical RC2 fail-closed gate
+        run: python tools/rc2_gate.py
+      - name: v0.2.0-rc1 static gate
+        run: python tools/v020rc1_gate.py
+      - name: Source regression
+        run: pytest -q -p no:cacheprovider tests/source
+      - name: Historical RC2 exploration regression
+        run: python tests/rc2/test_exploration_adversarial.py
+      - name: R6B contract GREEN
+        run: pytest -q -p no:cacheprovider tests/rc2/test_permanent_apply_contract_r6b.py
+      - name: R6C permanent APPLY adversarial
+        run: pytest -q -p no:cacheprovider tests/rc2/test_permanent_apply_adversarial_r6c.py
+      - name: Release metadata syntax
+        run: |
+          python -m json.tool release/manifest-v0.2.0-rc1.json >/dev/null
+          python -m json.tool release/sbom-v0.2.0-rc1.cdx.json >/dev/null

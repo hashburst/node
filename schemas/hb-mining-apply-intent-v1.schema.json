@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hb-mining-apply-intent-v1",
+  "title": "HashBurst Mining Permanent Apply Intent v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "intent_id", "controller_id", "node_id", "worker_id",
+    "issued_at", "expires_at", "proposal_id", "proposal_sha256",
+    "candidate_action_sha256", "binding_id", "binding_sha256",
+    "scope", "action", "production_apply"
+  ],
+  "properties": {
+    "schema": {"const": "hb-mining-apply-intent-v1"},
+    "intent_id": {"type": "string", "minLength": 16},
+    "controller_id": {"type": "string", "minLength": 1},
+    "node_id": {"type": "string", "minLength": 1},
+    "worker_id": {"type": "string", "minLength": 1},
+    "issued_at": {"type": "integer"},
+    "expires_at": {"type": "integer"},
+    "proposal_id": {"type": "string", "minLength": 1},
+    "proposal_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidate_action_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "binding_id": {"type": "string", "minLength": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "scope": {"const": "mining-production-apply-one-worker"},
+    "action": {"const": "permanent_apply"},
+    "production_apply": {"const": true}
+  }
+}

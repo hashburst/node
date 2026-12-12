@@ -4,9 +4,9 @@ Canonical source repository for the HashBurst Node runtime.
 
 ## Status
 
-The current release-candidate line is v0.1.0. The v0.1.0-rc1 baseline covers Core Node, enrollment, read-only Mining Provider integration and AI1 shadow operation. v0.1.0-rc2 adds signed controlled exploration, persistent anti-replay, exact pre-state capture, watchdog enforcement, rollback and Node-signed results.
+The historical v0.1.0 release-candidate line remains fail-closed: v0.1.0-rc1 covers Core Node, enrollment, read-only Mining Provider integration and AI1 shadow operation; v0.1.0-rc2 adds signed controlled exploration, persistent anti-replay, exact pre-state capture, watchdog enforcement, rollback and Node-signed results.
 
-Mainnet and permanent production application are disabled in this release-candidate line.
+The v0.2.0-rc1 capability-boundary candidate adds the Node-owned authenticated permanent APPLY contract. The capability is present for conformance validation, but production deployment and real APPLY authorization remain disabled until separate canary and production-acceptance gates.
 
 ## Responsibilities
 

@@ -1,0 +1,38 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "HashBurst Node",
+      "version": "0.2.0-rc1"
+    },
+    "properties": [
+      {"name": "hashburst.base_commit", "value": "7ad3d89c6b3d4777b52e3b43faacc002fb169876"},
+      {"name": "hashburst.previous_release_line", "value": "v0.1.0-rc2"},
+      {"name": "hashburst.mainnet", "value": "false"},
+      {"name": "hashburst.production_deployment", "value": "false"},
+      {"name": "hashburst.real_apply_authorized", "value": "false"},
+      {"name": "hashburst.permanent_apply_capability", "value": "true"}
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "name": "hashburst-node-core",
+      "version": "0.2.0-rc1",
+      "properties": [
+        {"name": "hashburst.scope", "value": "authenticated-permanent-apply-capability-one-worker"},
+        {"name": "schema.apply_intent", "value": "hb-mining-apply-intent-v1"},
+        {"name": "hashburst.production_deployment", "value": "false"},
+        {"name": "hashburst.real_apply_authorized", "value": "false"}
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cryptography",
+      "version": "runtime-test-dependency"
+    }
+  ]
+}
