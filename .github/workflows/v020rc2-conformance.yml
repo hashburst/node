@@ -40,4 +40,4 @@ jobs:
       - name: Permanent APPLY contract
         run: PYTHONPATH=src pytest -q tests/rc2/test_permanent_apply_contract_r6b.py tests/rc2/test_permanent_apply_adversarial_r6c.py
       - name: Provider and orchestration conformance
-        run: PYTHONPATH=src pytest -q tests/rc2/test_rainbowminer_provider_r6g_p1.py tests/rc2/test_r6g_p2_provider_integration.py tests/rc2/test_cpuminer_systemd_provider_r6g_p2a.py tests/rc2/test_cpuminer_service_orchestration_r6g_p2c.py tests/rc2/test_cpuminer_systemd_controller_r6g_p2d.py tests/rc2/test_permanent_apply_cpuminer_r6g_p2e.py tests/rc2/test_cpuminer_permanent_apply_provider_r6g_p2e2.py
+        run: PYTHONPATH=src pytest -q tests/rc2/test_rainbowminer_provider_r6g_p1.py tests/rc2/test_r6g_p2_provider_integration.py tests/rc2/test_cpuminer_systemd_provider_r6g_p2a.py tests/rc2/test_cpuminer_service_orchestration_r6g_p2c.py tests/rc2/test_cpuminer_systemd_controller_r6g_p2d.py tests/rc2/test_permanent_apply_cpuminer_r6g_p2e.py tests/rc2/test_cpuminer_permanent_apply_provider_r6g_p2e2.py tests/rc2/test_cpuminer_argv_config_r6g_p2g.py
