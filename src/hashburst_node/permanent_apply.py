@@ -23,6 +23,7 @@ APPLY_INTENT_SCHEMA = "hb-mining-apply-intent-v1"
 APPLY_RECEIPT_SCHEMA = "hb-mining-apply-receipt-v1"
 APPLY_SCOPE = "mining-production-apply-one-worker"
 APPLY_ACTION = "permanent_apply"
+PERMANENT_APPLY_ALLOWED_ADAPTERS = frozenset(("rainbowminer-json-v1", "rainbowminer-command-v1", "cpuminer-systemd-v1"))
 
 
 class PermanentApplyError(RuntimeError):
@@ -170,7 +171,7 @@ def _validate(
         raise PermanentApplyError("proposal_worker_changed")
     # Provider selection is local-only.  No executable path, shell, script,
     # URL or controller-supplied command is accepted by this protocol.
-    if binding.get("adapter") not in ("rainbowminer-json-v1", "rainbowminer-command-v1"):
+    if binding.get("adapter") not in PERMANENT_APPLY_ALLOWED_ADAPTERS:
         raise PermanentApplyError("provider_not_allowlisted")
     return p, i, binding
 
