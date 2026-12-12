@@ -11,9 +11,9 @@ def _fixture(tmp_path: Path):
         "cd /opt/cpuminer-opt-3.18.0\n"
         "\n"
         "./cpuminer -a yescrypt \\\n"
-        "  -o stratum+tcp://redacted.invalid:1 \\\n"
-        "  -u REDACTED_WORKER \\\n"
-        "  -p=REDACTED_PASSWORD\n",
+        "-o stratum+tcp://redacted.invalid:1 \\\n"
+        "-u REDACTED_WORKER \\\n"
+        "-p REDACTED_PASSWORD\n",
         encoding="utf-8",
     )
     p.chmod(0o700)
