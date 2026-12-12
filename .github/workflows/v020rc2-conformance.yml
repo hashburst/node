@@ -1,0 +1,43 @@
+name: v020rc2-conformance
+on:
+  pull_request:
+  push:
+    branches:
+      - ai1/r6g-p2f-node-v0.2.0-rc2
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: python -m pip install pytest cryptography
+      - name: Historical RC2 fail-closed gate
+        run: python tools/rc2_gate.py
+      - name: v0.2.0-rc1 historical gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          RC2_SHA="$(git rev-parse HEAD)"
+          test "$RC2_SHA" = "${{ github.sha }}"
+          git fetch --no-tags --depth=1 origin 9c70d7261403eb9e7144de9611911db37a685ea6
+          RC1_SHA="$(git rev-parse FETCH_HEAD)"
+          test "$RC1_SHA" = "9c70d7261403eb9e7144de9611911db37a685ea6"
+          git checkout --detach "$RC1_SHA"
+          test "$(git rev-parse HEAD)" = "$RC1_SHA"
+          python tools/v020rc1_gate.py
+          test -z "$(git status --porcelain)"
+          git checkout --detach "$RC2_SHA"
+          test "$(git rev-parse HEAD)" = "$RC2_SHA"
+      - name: v0.2.0-rc2 static gate
+        run: python tools/v020rc2_gate.py
+      - name: Source regression
+        run: PYTHONPATH=src pytest -q tests/source
+      - name: Historical RC2 exploration regression
+        run: PYTHONPATH=src python tests/rc2/test_exploration_adversarial.py
+      - name: Permanent APPLY contract
+        run: PYTHONPATH=src pytest -q tests/rc2/test_permanent_apply_contract_r6b.py tests/rc2/test_permanent_apply_adversarial_r6c.py
+      - name: Provider and orchestration conformance
+        run: PYTHONPATH=src pytest -q tests/rc2/test_rainbowminer_provider_r6g_p1.py tests/rc2/test_r6g_p2_provider_integration.py tests/rc2/test_cpuminer_systemd_provider_r6g_p2a.py tests/rc2/test_cpuminer_service_orchestration_r6g_p2c.py tests/rc2/test_cpuminer_systemd_controller_r6g_p2d.py tests/rc2/test_permanent_apply_cpuminer_r6g_p2e.py tests/rc2/test_cpuminer_permanent_apply_provider_r6g_p2e2.py tests/rc2/test_cpuminer_argv_config_r6g_p2g.py
