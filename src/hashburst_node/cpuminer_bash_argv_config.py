@@ -27,9 +27,9 @@ class CpuminerBashArgvConfig:
         rb"cd /opt/cpuminer-opt-3\.18\.0\n"
         rb"\n"
         rb"\./cpuminer -a yescrypt \\\n"
-        rb"  -o (" + _safe_value + rb") \\\n"
-        rb"  -u (" + _safe_value + rb") \\\n"
-        rb"  -p=(" + _safe_value + rb")"
+        rb"-o (" + _safe_value + rb") \\\n"
+        rb"-u (" + _safe_value + rb") \\\n"
+        rb"-p (" + _safe_value + rb")"
         rb"(?: -t ([0-9]+))?"
         rb"(?: --cpu-priority ([0-9]+))?"
         rb"\n\Z"
@@ -137,7 +137,7 @@ class CpuminerBashArgvConfig:
         threads = changes.get("threads", threads)
         priority = changes.get("cpu_priority", priority)
 
-        tail = b"  -p=" + password
+        tail = b"-p " + password
         if threads is not None:
             tail += b" -t " + str(threads).encode("ascii")
         if priority is not None:
@@ -148,8 +148,8 @@ class CpuminerBashArgvConfig:
             b"cd /opt/cpuminer-opt-3.18.0\n"
             b"\n"
             b"./cpuminer -a yescrypt \\\n"
-            b"  -o " + pool + b" \\\n"
-            b"  -u " + worker + b" \\\n"
+            b"-o " + pool + b" \\\n"
+            b"-u " + worker + b" \\\n"
             + tail + b"\n"
         )
         self._atomic(p, rendered, p.stat().st_mode & 0o777)

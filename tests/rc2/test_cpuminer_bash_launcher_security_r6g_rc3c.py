@@ -12,9 +12,9 @@ BASE = (
     b"cd /opt/cpuminer-opt-3.18.0\n"
     b"\n"
     b"./cpuminer -a yescrypt \\\n"
-    b"  -o stratum+tcp://pool.invalid:1234 \\\n"
-    b"  -u worker.redacted \\\n"
-    b"  -p=REDACTED_SECRET\n"
+    b"-o stratum+tcp://pool.invalid:1234 \\\n"
+    b"-u worker.redacted \\\n"
+    b"-p REDACTED_SECRET\n"
 )
 
 def target(tmp_path, raw=BASE):
@@ -102,7 +102,7 @@ def test_apply_preserves_identity_and_changes_only_tuning(tmp_path):
         b"./cpuminer -a yescrypt",
         b"-o stratum+tcp://pool.invalid:1234",
         b"-u worker.redacted",
-        b"-p=REDACTED_SECRET",
+        b"-p REDACTED_SECRET",
     ):
         assert invariant in raw
 
