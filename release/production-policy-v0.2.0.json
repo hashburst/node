@@ -1,0 +1,9 @@
+{
+  "schema": "hashburst-node-production-policy-v1",
+  "release": "v0.2.0",
+  "r6h_decision": "PROMOTE",
+  "capability_validated": true,
+  "production_apply_eligible": true,
+  "automatic_production_apply": false,
+  "public_distribution_authorized": false
+}
