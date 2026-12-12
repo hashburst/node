@@ -17,7 +17,17 @@ jobs:
       - name: Historical RC2 fail-closed gate
         run: python tools/rc2_gate.py
       - name: v0.2.0-rc1 historical gate
-        run: python tools/v020rc1_gate.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          RC2_SHA="$(git rev-parse HEAD)"
+          RC1_SHA="$(git rev-list -n1 v0.2.0-rc1)"
+          test "$RC1_SHA" = "9c70d7261403eb9e7144de9611911db37a685ea6"
+          git checkout --detach "$RC1_SHA"
+          python tools/v020rc1_gate.py
+          test -z "$(git status --porcelain)"
+          git checkout --detach "$RC2_SHA"
+          test "$(git rev-parse HEAD)" = "$RC2_SHA"
       - name: v0.2.0-rc2 static gate
         run: python tools/v020rc2_gate.py
       - name: Source regression
