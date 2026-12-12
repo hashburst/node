@@ -1,0 +1,22 @@
+{
+  "schema": "hashburst-node-production-policy-v1",
+  "release": "v0.2.1",
+  "predecessor": "v0.2.0",
+  "source_baseline": "814d61ca36f681f5a593847078646a2590dd6d4a",
+  "r6h_decision": "PROMOTE",
+  "capability_validated": false,
+  "production_apply_eligible": false,
+  "automatic_production_apply": false,
+  "public_distribution_authorized": false,
+  "release_status": "candidate",
+  "ai1_supported_versions": [
+    "0.1.2",
+    "0.1.4"
+  ],
+  "required_acceptance": [
+    "real_ai1_shadow_integration",
+    "clean_install",
+    "signed_release_provenance",
+    "public_distribution_approval"
+  ]
+}
