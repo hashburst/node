@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [release/v0.2.1]
+    branches: [main, release/v0.2.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,8 +11,8 @@ jobs:
   acceptance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install pytest cryptography
@@ -29,13 +29,13 @@ jobs:
         run: |
           python tools/build_v021_candidate.py --commit "$(git rev-parse HEAD)" --out candidate-dist
           (cd candidate-dist && sha256sum -c SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: node-v021-unsigned-candidate
           path: candidate-dist/
           if-no-files-found: error
   attest-candidate:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/release/v0.2.1'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/release/v0.2.1' || github.ref == 'refs/heads/main')
     needs: acceptance
     runs-on: ubuntu-latest
     permissions:
@@ -43,14 +43,14 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: node-v021-unsigned-candidate
           path: candidate-dist
       - run: cd candidate-dist && sha256sum -c SHA256SUMS
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v3
         with:
           subject-path: candidate-dist/HashBurst-Node-v0.2.1-candidate.tar.gz
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v3
         with:
           subject-path: candidate-dist/SHA256SUMS
