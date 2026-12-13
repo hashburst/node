@@ -20,11 +20,11 @@ def test_real_ai1(tmp_path):
     spec.loader.exec_module(ai)
     now = int(time.time())
     db = ai.database(tmp_path / "history.sqlite")
-    db.execute("INSERT INTO samples VALUES (?,?,?,?)", ("fixture",now,"fixture",json.dumps({"watts":100,"accepted":1})))
+    db.execute("INSERT INTO samples VALUES (?,?,?,?)", ("fixture",now,"fixture",json.dumps({"worker":"fixture","profile":"fixture","sampled":now,"watts":100,"accepted":1})))
     db.commit()
     db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     db.close()
-    market = {"schema":"hashburst-market-observation-v1","observed_at":now,"expires_at":now+900,
+    market = {"schema":"hashburst-market-observation-v1","observed_at":now,"expires_at":now+json.loads((tmp_path / "policy.json").read_text())["market_max_age_seconds"],
               "fiat_currency":"EUR","btc_fiat":70050,
               "sources":[{"provider":"coingecko","btc_fiat":70000,"observed_at":now,"response_sha256":"a"*64},
                          {"provider":"coinbase","btc_fiat":70100,"observed_at":now,"response_sha256":"b"*64}],
