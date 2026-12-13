@@ -25,13 +25,19 @@ jobs:
       - name: Isolated root packaging acceptance
         run: |
           sudo env PYTHONPATH="$PWD/src" "$(command -v python)" -m pytest -q tests/production/test_v021_clean_install.py tests/production/test_v021_production_release.py
-      - name: Build unsigned candidate from exact source
+      - name: Build package from committed release policy
         run: |
-          python tools/build_v021_candidate.py --commit "$(git rev-parse HEAD)" --out candidate-dist
+          status="$(python -c 'import json; print(json.load(open("release/production-policy-v0.2.1.json"))["release_status"])')"
+          case "$status" in
+            candidate) builder=build_v021_candidate.py ;;
+            accepted) builder=build_v021_final.py ;;
+            *) exit 1 ;;
+          esac
+          python "tools/$builder" --commit "$(git rev-parse HEAD)" --out candidate-dist
           (cd candidate-dist && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v5
         with:
-          name: node-v021-unsigned-candidate
+          name: node-v021-unsigned-package
           path: candidate-dist/
           if-no-files-found: error
   attest-candidate:
@@ -45,12 +51,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: node-v021-unsigned-candidate
+          name: node-v021-unsigned-package
           path: candidate-dist
       - run: cd candidate-dist && sha256sum -c SHA256SUMS
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: candidate-dist/HashBurst-Node-v0.2.1-candidate.tar.gz
+          subject-path: candidate-dist/HashBurst-Node-v0.2.1*.tar.gz
       - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            candidate-dist/SHA256SUMS
+            candidate-dist/release-payload.json
+          # The candidate has no signing payload.
+        if: ${{ hashFiles('candidate-dist/release-payload.json') != '' }}
+      - uses: actions/attest-build-provenance@v3
+        if: ${{ hashFiles('candidate-dist/release-payload.json') == '' }}
         with:
           subject-path: candidate-dist/SHA256SUMS
