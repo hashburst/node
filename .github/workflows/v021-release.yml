@@ -29,3 +29,23 @@ jobs:
           name: node-v021-unsigned-candidate
           path: candidate-dist/
           if-no-files-found: error
+  attest-candidate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.1'
+    needs: acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: node-v021-unsigned-candidate
+          path: candidate-dist
+      - run: cd candidate-dist && sha256sum -c SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: candidate-dist/HashBurst-Node-v0.2.1-candidate.tar.gz
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: candidate-dist/SHA256SUMS
