@@ -30,7 +30,7 @@ jobs:
           path: candidate-dist/
           if-no-files-found: error
   attest-candidate:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.1'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/release/v0.2.1'
     needs: acceptance
     runs-on: ubuntu-latest
     permissions:
