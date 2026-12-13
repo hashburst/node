@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install pytest cryptography
-      - run: PYTHONPATH=src python -m pytest -q tests/source tests/production/test_v021_production_release.py
+      - run: PYTHONPATH=src python -m pytest -q tests/source tests/production/test_v021_production_release.py tests/production/test_v021_final_builder.py
       - name: Real pinned AI1 acceptance
         run: |
           git clone https://github.com/hashburst/mining-accelerator.git "$RUNNER_TEMP/ai1"
