@@ -17,6 +17,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pytest cryptography
       - run: PYTHONPATH=src python -m pytest -q tests/source tests/production/test_v021_production_release.py
+      - name: Real pinned AI1 acceptance
+        run: |
+          git clone https://github.com/hashburst/mining-accelerator.git "$RUNNER_TEMP/ai1"
+          git -C "$RUNNER_TEMP/ai1" checkout --detach 95092082359686efdbf9f6eed6424d49476720c9
+          HB_REAL_AI1_ROOT="$RUNNER_TEMP/ai1" PYTHONPATH=src python -m pytest -q tests/source/test_v021_real_ai1.py
       - name: Isolated root packaging acceptance
         run: |
           sudo env PYTHONPATH="$PWD/src" "$(command -v python)" -m pytest -q tests/production/test_v021_clean_install.py tests/production/test_v021_production_release.py
