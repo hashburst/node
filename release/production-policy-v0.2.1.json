@@ -4,11 +4,11 @@
   "predecessor": "v0.2.0",
   "source_baseline": "814d61ca36f681f5a593847078646a2590dd6d4a",
   "r6h_decision": "PROMOTE",
-  "capability_validated": false,
+  "capability_validated": true,
   "production_apply_eligible": false,
   "automatic_production_apply": false,
-  "public_distribution_authorized": false,
-  "release_status": "candidate",
+  "public_distribution_authorized": true,
+  "release_status": "accepted",
   "ai1_supported_versions": [
     "0.1.2",
     "0.1.4"
@@ -18,5 +18,12 @@
     "clean_install",
     "signed_release_provenance",
     "public_distribution_approval"
-  ]
+  ],
+  "validation_scope": "Node v0.2.1 standalone source tests, pinned AI1 shadow integration and isolated root clean install only; no Full Node or live mining acceptance",
+  "acceptance_evidence": {
+    "source_commit": "6c6e93b68d697302fbe61f9c181e2a5bac402f59",
+    "workflow_run": 49104884103,
+    "installer_integration_merge": "7fbe36ab17c70c0bff7fb9d4b04295438af78911"
+  },
+  "publication_requires_verified_signature": true
 }
