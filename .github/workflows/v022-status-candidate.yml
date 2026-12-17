@@ -1,0 +1,35 @@
+name: Node v0.2.2 unsigned status candidate
+on:
+  push:
+    branches: [release/v0.2.2-status-candidate]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest cryptography
+      - name: Source and status contract
+        run: PYTHONPATH=src python -m pytest -q tests/source
+      - name: Candidate exact bytes, real CLI and production denial
+        run: |
+          set -euo pipefail
+          sudo unshare --net bash -ec 'ip link set lo up; export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"; exec "$1" -m unittest discover -s tests/production -p test_v022_candidate.py -v' _ "$(command -v python)"
+      - name: Build unsigned candidate for review
+        run: |
+          set -euo pipefail
+          python tools/build_v022_candidate.py --commit "$(git rev-parse HEAD)" --out candidate-dist
+          (cd candidate-dist && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: node-v022-unsigned-status-candidate
+          path: candidate-dist/
+          if-no-files-found: error
