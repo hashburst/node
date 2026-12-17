@@ -4,7 +4,10 @@ from pathlib import Path
 from .paths import resolve_state_path, canonical_state_path
 from .core.identity_adapter import inspect_public_document, inspect_confirmation, enrollment_status, IdentityError
 
-VERSION="0.1.0-dev2"
+from . import __version__
+
+# Report the installed package version, not a historical development profile.
+VERSION = __version__
 
 def build_status(args) -> dict:
     state, source = resolve_state_path(args.state_path, args.config_state_path)
@@ -26,7 +29,8 @@ def build_status(args) -> dict:
                    "encrypted": bool(live.get("private_key_encrypted")) if live else None,
                    **confirmation},
       "capabilities":{"tep":False,"bi3339m_mining":False,"ai_compute":False,"storage":False},
-      "control_plane":{"signed_intents":False,"production_apply":False},
+      # Capability of this runtime, not proof of enrollment or authorization.
+      "control_plane":{"signed_intents":True,"production_apply":False},
       "safety":{"network_calls":0,"miner_configuration_modified":False,"history_or_policy_modified":False},
       "platform":{"system":platform.system(),"release":platform.release()},
     }
