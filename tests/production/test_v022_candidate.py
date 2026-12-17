@@ -90,6 +90,15 @@ class V022Candidate(unittest.TestCase):
                 self.assertIn("policy rejected: release_status",result.stderr)
             self.assertFalse(runtime.exists())
             self.assertFalse(persistent.exists())
+            # Explicit candidate mode cannot authorize arbitrary workspace paths,
+            # even on root loopback CI. No selection or state may be created.
+            result=subprocess.run(["sh","packaging/install-v0.2.2.sh",str(runtime),"--isolated-candidate"],
+                                  cwd=release,env=env,capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            if os.getuid()==0:
+                self.assertIn("isolated candidate boundary rejected",result.stderr)
+            self.assertFalse(runtime.exists())
+            self.assertFalse(persistent.exists())
 
     def test_policy_rejects_production_apply_before_output(self):
         with tempfile.TemporaryDirectory() as d:

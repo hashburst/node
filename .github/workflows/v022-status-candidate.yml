@@ -8,15 +8,21 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: hashburst/node-installer
+          ref: 1b202475eb3311c234784949c1d76adb42bf109e
+          path: installer-reference
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install pytest cryptography
+      - run: python -m pip install pytest cryptography==50.0.2 pexpect==4.9.0
       - name: Source and status contract
         run: PYTHONPATH=src python -m pytest -q tests/source
       - name: Candidate exact bytes, real CLI and production denial
@@ -28,6 +34,24 @@ jobs:
           set -euo pipefail
           python tools/build_v022_candidate.py --commit "$(git rev-parse HEAD)" --out candidate-dist
           (cd candidate-dist && sha256sum -c SHA256SUMS)
+      - name: Final signable builder boundaries (disposable fixtures)
+        run: python -B -m unittest discover -s tests/production -p test_v022_final_builder.py -v
+      - name: Acquire verified official predecessor and locked AI1
+        run: |
+          set -euo pipefail
+          test "$(git -C installer-reference rev-parse HEAD)" = 1b202475eb3311c234784949c1d76adb42bf109e
+          PYTHONDONTWRITEBYTECODE=1 python -B installer-reference/bin/hb-v221-stage --cache "$RUNNER_TEMP/v022-cache" --fetch
+          PYTHONDONTWRITEBYTECODE=1 python -B installer-reference/bin/hb-v221-prepare --cache "$RUNNER_TEMP/v022-cache" --target "$RUNNER_TEMP/v022-prepared"
+      - name: Real isolated signed predecessor upgrade and rollback
+        run: |
+          set -euo pipefail
+          sudo unshare --net bash -ec 'ip link set lo up; exec "$1" -B tools/accept_v022_upgrade.py --predecessor-cache "$2" --candidate "$3" --installer-source "$4" --commit "$5"' _ "$(command -v python)" "$RUNNER_TEMP/v022-cache" "$PWD/candidate-dist" "$PWD/installer-reference" "$(git rev-parse HEAD)"
+      - name: Real official AI1 shadow with packaged candidate
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/v022-candidate-extracted"
+          tar -xzf candidate-dist/HashBurst-Node-v0.2.2-candidate.tar.gz -C "$RUNNER_TEMP/v022-candidate-extracted"
+          sudo unshare --net bash -ec 'ip link set lo up; export PYTHONPATH="$2" HB_REAL_AI1_ROOT="$3" PYTHONDONTWRITEBYTECODE=1; "$1" -B -m pytest -q -p no:cacheprovider tests/source/test_v021_real_ai1.py && echo NODE_V022_OFFICIAL_AI1_SHADOW=PASS' _ "$(command -v python)" "$RUNNER_TEMP/v022-candidate-extracted/HashBurst-Node-v0.2.2/src" "$RUNNER_TEMP/v022-prepared/mining-accelerator/HashBurst-Mining-Accelerator-0.1.4"
       - uses: actions/upload-artifact@v5
         with:
           name: node-v022-unsigned-status-candidate
