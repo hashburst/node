@@ -2,9 +2,6 @@ name: Node v0.2.2 technical distribution package (unsigned)
 on:
   push:
     branches: [release/v0.2.2-technical-distribution, main]
-    paths:
-      - release/production-policy-v0.2.2.json
-      - .github/workflows/v022-technical-release.yml
   workflow_dispatch:
 permissions:
   contents: read

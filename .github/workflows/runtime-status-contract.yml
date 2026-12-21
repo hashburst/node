@@ -22,6 +22,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pytest cryptography
       - name: CLI status and signed read-only regression
-        run: PYTHONPATH=src python -m pytest -q tests/source/test_runtime_status_contract.py tests/source/test_dev1.py tests/source/test_dev2.py tests/production/test_v021_production_release.py
+        run: PYTHONPATH=src python -m pytest -q tests/source/test_runtime_status_contract.py tests/source/test_dev1.py tests/source/test_dev2.py tests/production/test_current_release_policy.py
       - name: Source regression
         run: PYTHONPATH=src python -m pytest -q tests/source
