@@ -1,0 +1,34 @@
+{
+  "schema": "hashburst-node-production-policy-v1",
+  "release": "v0.2.2",
+  "predecessor": "v0.2.1",
+  "source_baseline": "235acea9ace265557e95676cd25f636ea7eaee3e",
+  "release_status": "accepted",
+  "r6h_decision": "PROMOTE",
+  "capability_validated": true,
+  "production_apply_eligible": false,
+  "automatic_production_apply": false,
+  "public_distribution_authorized": true,
+  "ai1_supported_versions": [
+    "0.1.2",
+    "0.1.4"
+  ],
+  "required_acceptance": [
+    "source_status_contract",
+    "candidate_byte_inventory",
+    "isolated_upgrade_rollback",
+    "real_ai1_shadow_integration",
+    "signed_release_provenance",
+    "public_distribution_approval"
+  ],
+  "validation_scope": "Technical distribution only: isolated signed predecessor upgrade/rollback, identity and anti-replay preservation, status consistency and official AI1 shadow. No production enrollment, permanent apply or publication before official signature.",
+  "publication_requires_verified_signature": true,
+  "acceptance_evidence": {
+    "candidate_source_commit": "f8e0734ed877d9187b15cf3bfe85cd3c40eb29b5",
+    "candidate_workflow_run": 50025574574,
+    "candidate_workflow_job": 154209765890,
+    "distribution_approval": "Technical distribution scope authorized; publication conditional on verified official signature. No production activation authorized."
+  },
+  "distribution_scope": "TECHNICAL_DISTRIBUTION_ONLY",
+  "stakeholder_operations_required_for_distribution": false
+}

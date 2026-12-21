@@ -1,0 +1,49 @@
+name: Node v0.2.2 technical distribution package (unsigned)
+on:
+  push:
+    branches: [release/v0.2.2-technical-distribution, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify the actual accepted candidate run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          policy=release/production-policy-v0.2.2.json
+          candidate=$(jq -er '.acceptance_evidence.candidate_source_commit' "$policy")
+          run=$(jq -er '.acceptance_evidence.candidate_workflow_run' "$policy")
+          job=$(jq -er '.acceptance_evidence.candidate_workflow_job' "$policy")
+          jq -e '.release_status == "accepted" and .production_apply_eligible == false and .automatic_production_apply == false and .publication_requires_verified_signature == true and .stakeholder_operations_required_for_distribution == false' "$policy" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$candidate" --argjson run "$run" '.id == $run and .head_sha == $sha and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/v022-status-candidate.yml"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job" | jq -e --argjson run "$run" --argjson job "$job" '.id == $job and .run_id == $run and .name == "candidate" and .status == "completed" and .conclusion == "success" and ([.steps[] | select(.conclusion == "success") | .name] as $ok | ["Source and status contract","Candidate exact bytes, real CLI and production denial","Build unsigned candidate for review","Final signable builder boundaries (disposable fixtures)","Acquire verified official predecessor and locked AI1","Real isolated signed predecessor upgrade and rollback","Real official AI1 shadow with packaged candidate"] - $ok == [])' >/dev/null
+          echo NODE_V022_CANDIDATE_CI_BINDING=PASS
+      - name: Build unsigned exact-source package twice
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python tools/build_v022_final.py --commit "$GITHUB_SHA" --out signable
+          python tools/build_v022_final.py --commit "$GITHUB_SHA" --out reproduce
+          diff -r signable reproduce
+          (cd signable && sha256sum -c SHA256SUMS)
+          test ! -e signable/release-payload.sig
+          echo NODE_V022_SIGNABLE_REPRODUCIBILITY=PASS
+          echo NODE_V022_OFFICIAL_SIGNATURE=PENDING
+      - uses: actions/upload-artifact@v5
+        with:
+          name: node-v022-signable-unsigned
+          path: signable/
+          if-no-files-found: error
