@@ -36,7 +36,7 @@ The v0.2.0-rc1 capability-boundary candidate adds the Node-owned authenticated p
 
 The AI1 implementation belongs in `hashburst/mining-accelerator`.
 TEP protocol and runtime development belongs in `hashburst/tep`.
-Installation and deployment orchestration belongs in `hashburst/node-installer`.
+The [installer repository](https://github.com/hashburst/node-installer) manages installation and deployment. For isolated field tests, use the signed [Node Installer v2.2.2](https://github.com/hashburst/node-installer/releases/tag/v2.2.2) private bootstrap.
 The historical public blockchain remains in `hashburst/blockchain`.
 
 ## Compatibility
