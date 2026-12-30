@@ -8,7 +8,11 @@ from .mining_adapter import baseline, unchanged, status, telemetry_snapshot, sha
 SCHEMA='hb-mining-proposal-v1'
 
 def _health(root:Path, now:int, max_age:int):
-    dbp=root/'history.sqlite'; uri=dbp.as_uri()+'?mode=ro&immutable=1'
+    dbp=root/'history.sqlite'; uri=dbp.as_uri()+'?mode=ro'
+    # Honor committed worker-health updates even before a WAL checkpoint.
+    wal, shm = (Path(str(dbp) + suffix) for suffix in ('-wal','-shm'))
+    if (wal.exists() or shm.exists()) and not (wal.is_file() and shm.is_file()):
+        raise MiningError('history_wal_sidecars_required')
     with closing(sqlite3.connect(uri,uri=True,timeout=5)) as db:
         db.execute('PRAGMA query_only=ON'); db.execute('PRAGMA trusted_schema=OFF')
         rows=db.execute('SELECT collected,healthy FROM worker_health').fetchall()
@@ -31,13 +35,14 @@ def build_signed_proposal(root:Path,runtime_dir:Path,node_id:str,node_private,tt
            'health':{'pass':health_ok,**health},
            'economics':{'pass':economics_ok,'price_state':st['policy']['price_state'],'price_observed_at':st['policy']['price_observed_at']}}
     gates_pass=all(x['pass'] for x in gates.values())
-    decision='eligible_shadow_decisions' if gates_pass and sh['decisions_total']>0 else 'blocked'
+    supported = sh['decision_counts'].get('recommend_profile', 0) > 0
+    decision='eligible_shadow_decisions' if gates_pass and supported else 'blocked'
     reasons=[k for k,v in gates.items() if not v['pass']]
-    if gates_pass and sh['decisions_total']==0: reasons.append('no_supported_decision')
+    if gates_pass and not supported: reasons.append('no_supported_decision')
     payload={'schema':SCHEMA,'proposal_id':uuid.uuid4().hex,'node_id':node_id,'created_at':now,'expires_at':now+ttl,
              'mode':'shadow','production_apply':False,'apply_supported':False,'decision':decision,'block_reasons':reasons,
              'gates':gates,'shadow':{'proposal_sha256':sh['proposal_sha256'],'decision_counts':sh['decision_counts'],'decisions_total':sh['decisions_total']},
-             'provenance':{'accelerator_version':'0.1.2','accelerator_py_sha256':b['accelerator.py'],'policy_sha256':b['policy.json'],'history_sha256':b['history.sqlite'],'telemetry_schema':snap['schema'],'telemetry_source':snap['source'],'newest_sample_at':newest}}
+             'provenance':{'accelerator_version':st['version'],'accelerator_py_sha256':b['accelerator.py'],'policy_sha256':b['policy.json'],'history_sha256':b['history.sqlite'],'telemetry_schema':snap['schema'],'telemetry_source':snap['source'],'newest_sample_at':newest}}
     env=sign_envelope('mining-proposal',SCHEMA,node_id,node_private,payload)
     runtime_dir.mkdir(parents=True,exist_ok=True); out=runtime_dir/f"proposal-{payload['proposal_id']}.signed.json"
     out.write_text(json.dumps(env,sort_keys=True,separators=(',',':'))+'\n',encoding='utf-8')
