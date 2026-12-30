@@ -37,7 +37,11 @@ class LivePlan(unittest.TestCase):
         baseline = {k:"a"*64 for k in ("accelerator.py","policy.json","history.sqlite")}
         snap = dict(newest_sample_at=int(time.time()), temperature_c_max=55, schema="snapshot", source="fixture")
         policy = dict(max_age_seconds=60, economics_usable=True, price_state="fresh", price_observed_at=int(time.time()))
+        (self.root / "market.json").write_text("{}")
         for version in ("0.1.2", "0.1.4"):
+            if version == "0.1.4":
+                policy.update(market_state=policy.pop("price_state"),
+                              market_observed_at=policy.pop("price_observed_at"))
             for action in ("hold", "recommend_profile"):
                 shadow = dict(proposal_sha256="b"*64, decision_counts={action:1}, decisions_total=1)
                 with patch.multiple(planning, baseline=lambda root:(root, baseline),

@@ -23,17 +23,24 @@ def _health(root:Path, now:int, max_age:int):
 
 def build_signed_proposal(root:Path,runtime_dir:Path,node_id:str,node_private,ttl:int=300):
     root,b=baseline(root); now=int(time.time())
-    st=status(root); snap=telemetry_snapshot(root); sh=shadow(root,runtime_dir)
+    if (root/'market.json').is_file() and not (root/'market.json').is_symlink():
+        b['market.json'] = sha(root/'market.json')
+    st=status(root)
+    if st['version'] == '0.1.4' and 'market.json' not in b:
+        raise MiningError('market_observation_missing')
+    snap=telemetry_snapshot(root)
+    sh=shadow(root,runtime_dir)
     health=_health(root,now,st['policy']['max_age_seconds']); unchanged(root,b)
     newest=snap.get('newest_sample_at'); max_age=st['policy']['max_age_seconds']
     freshness_ok=isinstance(newest,int) and -30 <= now-newest <= max_age
     thermal_ok=isinstance(snap.get('temperature_c_max'),(int,float)) and snap['temperature_c_max'] <= json.loads((root/'policy.json').read_text(encoding='utf-8'))['max_temperature_c']
     health_ok=health['records_total']>0 and health['healthy_fresh']==health['records_total']
     economics_ok=st['policy']['economics_usable'] is True
+    market_fields = ('market_state', 'market_observed_at') if st['version'] == '0.1.4' else ('price_state', 'price_observed_at')
     gates={'freshness':{'pass':freshness_ok,'newest_sample_at':newest,'max_age_seconds':max_age},
            'thermal':{'pass':thermal_ok,'temperature_c_max':snap.get('temperature_c_max'),'max_temperature_c':json.loads((root/'policy.json').read_text(encoding='utf-8'))['max_temperature_c']},
            'health':{'pass':health_ok,**health},
-           'economics':{'pass':economics_ok,'price_state':st['policy']['price_state'],'price_observed_at':st['policy']['price_observed_at']}}
+           'economics':{'pass':economics_ok,'price_state':st['policy'][market_fields[0]],'price_observed_at':st['policy'][market_fields[1]]}}
     gates_pass=all(x['pass'] for x in gates.values())
     supported = sh['decision_counts'].get('recommend_profile', 0) > 0
     decision='eligible_shadow_decisions' if gates_pass and supported else 'blocked'
@@ -43,6 +50,8 @@ def build_signed_proposal(root:Path,runtime_dir:Path,node_id:str,node_private,tt
              'mode':'shadow','production_apply':False,'apply_supported':False,'decision':decision,'block_reasons':reasons,
              'gates':gates,'shadow':{'proposal_sha256':sh['proposal_sha256'],'decision_counts':sh['decision_counts'],'decisions_total':sh['decisions_total']},
              'provenance':{'accelerator_version':st['version'],'accelerator_py_sha256':b['accelerator.py'],'policy_sha256':b['policy.json'],'history_sha256':b['history.sqlite'],'telemetry_schema':snap['schema'],'telemetry_source':snap['source'],'newest_sample_at':newest}}
+    if st['version'] == '0.1.4':
+        payload['provenance']['market_sha256'] = b['market.json']
     env=sign_envelope('mining-proposal',SCHEMA,node_id,node_private,payload)
     runtime_dir.mkdir(parents=True,exist_ok=True); out=runtime_dir/f"proposal-{payload['proposal_id']}.signed.json"
     out.write_text(json.dumps(env,sort_keys=True,separators=(',',':'))+'\n',encoding='utf-8')
