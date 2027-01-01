@@ -1,5 +1,7 @@
 name: Node v0.2.2 technical distribution package (unsigned)
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [release/v0.2.2-technical-distribution, main]
   workflow_dispatch:
@@ -7,7 +9,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  signable:
+  release-integrity:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -31,7 +33,63 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$candidate" --argjson run "$run" '.id == $run and .head_sha == $sha and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/v022-status-candidate.yml"' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job" | jq -e --argjson run "$run" --argjson job "$job" '.id == $job and .run_id == $run and .name == "candidate" and .status == "completed" and .conclusion == "success" and ([.steps[] | select(.conclusion == "success") | .name] as $ok | ["Source and status contract","Candidate exact bytes, real CLI and production denial","Build unsigned candidate for review","Final signable builder boundaries (disposable fixtures)","Acquire verified official predecessor and locked AI1","Real isolated signed predecessor upgrade and rollback","Real official AI1 shadow with packaged candidate"] - $ok == [])' >/dev/null
           echo NODE_V022_CANDIDATE_CI_BINDING=PASS
+      - name: Reproduce the published release and verify the development boundary
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          RELEASE_SHA: 2a92da168bd64a274aa5fe0bdd34c351d441c424
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'refs/tags/v0.2.2^{commit}')" = "$RELEASE_SHA"
+          git merge-base --is-ancestor "$RELEASE_SHA" "$GITHUB_SHA"
+          git diff --exit-code "$RELEASE_SHA" "$GITHUB_SHA" -- release/production-policy-v0.2.2.json
+          reference="$RUNNER_TEMP/node-v022-reference"
+          git worktree add --quiet --detach "$reference" "$RELEASE_SHA"
+          (
+            cd "$reference"
+            python tools/build_v022_final.py --commit "$RELEASE_SHA" --out reference
+            python tools/build_v022_final.py --commit "$RELEASE_SHA" --out repeat
+            diff -r reference repeat
+            cd reference
+            sha256sum -c SHA256SUMS
+            sha256sum -c - <<'HASHES'
+          1d2a382b8ddaedd18cdd0455dfc10e8ce2fa22ded7aead3a364431e41306c836  HashBurst-Node-v0.2.2.tar.gz
+          4391817e492e1b2c837d8320845bae9e173c3cfad3f8929b768de09e3fb2d2d2  manifest.json
+          a96c5f4a0c18e41e3b388aadf8fb53b051e5e07071f9f3368560fdb881fc65ef  provenance.json
+          b27c2bd09fb33f4cd9cdc0416bde3729b607d5048ef80d5ddaebf047c47f9787  release-payload.json
+          433088a7c5a612a12f076a442eed7b7668d95d212202f331e591a26904cf5915  sbom.cdx.json
+          dbd55a595b918655af3d7f271c07bf1c8b90683656180ac5be1b6d7472fc5872  SHA256SUMS
+          HASHES
+            test ! -e release-payload.sig
+          )
+          echo NODE_V022_RELEASE_REPRODUCED="$RELEASE_SHA"
+          # The published builder independently checks the exact tree of the current commit.
+          # A new runtime cannot inherit approval from the v0.2.2 candidate.
+          cd "$reference"
+          PYTHONPATH=tools python - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          from build_v022_candidate import PATHS, POLICY
+          from build_v021_candidate import git
+          head, release = os.environ["GITHUB_SHA"], os.environ["RELEASE_SHA"]
+          def payload(rev):
+              return git("ls-tree", "-r", "-z", rev, "--", *(x for x in PATHS if x != POLICY))
+          target = Path("development-check")
+          trial = subprocess.run([sys.executable, "tools/build_v022_final.py", "--commit", head,
+                                  "--out", str(target)], capture_output=True, text=True)
+          if payload(head) != payload(release):
+              expected = "ValueError: release executable differs from accepted candidate"
+              if trial.returncode != 1 or not trial.stderr.rstrip().endswith(expected) or target.exists():
+                  raise SystemExit("Unapproved source was not rejected by the immutable package check")
+              print("DEVELOPMENT_SHA=" + head, "V022_SIGNABLE=DENIED", "NEW_ACCEPTANCE_REQUIRED=YES")
+          else:
+              trial.check_returncode()
+              if json.loads((target / "manifest.json").read_text())["source_commit"] != head:
+                  raise SystemExit("Source mismatch")
+              print("DEVELOPMENT_SHA=" + head, "V022_EXECUTABLE_IDENTICAL=YES")
+          PY
       - name: Build unsigned exact-source package twice
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.2-technical-distribution')
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -43,6 +101,7 @@ jobs:
           echo NODE_V022_SIGNABLE_REPRODUCIBILITY=PASS
           echo NODE_V022_OFFICIAL_SIGNATURE=PENDING
       - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.2-technical-distribution')
         with:
           name: node-v022-signable-unsigned
           path: signable/
