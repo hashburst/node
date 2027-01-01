@@ -16,6 +16,24 @@ contents, then builds and compares unsigned packages. It does not sign, publish,
 deploy or activate them. The packaged policy authorizes technical distribution
 only after verification of the official detached Ed25519 signature against the
 existing pinned release key. An unpublished signable artifact is not a release.
-The Installer continues to consume the official predecessor until its lock,
-signature verification and runtime adapter are reconciled to the signed
-successor.
+The v2.2.3 Installer includes the official Node v0.2.2 archive.
+
+## After publication
+
+The [v0.2.2 release](https://github.com/hashburst/node/releases/tag/v0.2.2)
+is bound to `2a92da168bd64a274aa5fe0bdd34c351d441c424`. On pull requests
+and pushes to main, CI verifies the original acceptance run, checks the tag
+and policy, rebuilds the published package twice from a detached worktree
+and compares all six generated files with the published SHA-256 digests.
+
+CI also passes the current commit to the published builder. If the executable
+tree changed, the builder must reject it for that precise reason without
+creating output. An unexpected error or a successful build of changed code
+fails CI. The normal source and AI1 tests run on the development revision.
+These checks never upload a package from main.
+
+A manual run or a push to the technical distribution branch still requires
+successful byte-bound builds of the requested commit before any unsigned
+artifact can be uploaded. Changes such as the planner in
+[PR #23](https://github.com/hashburst/node/pull/23) require a new version,
+independent acceptance and a separate signature for distribution.
