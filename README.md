@@ -1,5 +1,12 @@
 # HashBurst Node
 
+## Release references
+
+[Node v0.2.2](https://github.com/hashburst/node/releases/tag/v0.2.2) · [Node Installer v2.2.3](https://github.com/hashburst/node-installer/releases/tag/v2.2.3) · [Installation and verification](https://github.com/hashburst/node-installer/blob/v2.2.3/docs/operations/INSTALLER-v2.2.3-PRODUCTIVE.md)
+
+Installation and runtime versions are selected by the signed distribution manifest. Installer v2.2.3 starts the HVM observer and Web3 after explicit activation. Mining stays off. Earlier v2.2.2 instructions apply only to isolated field tests.
+
+
 Canonical source repository for the HashBurst Node runtime.
 
 ## Status
